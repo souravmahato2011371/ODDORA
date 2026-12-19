@@ -36,7 +36,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function random(a,b){return a+Math.random()*(b-a)}
 function loadImage(name,path){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve([name,im]);im.onerror=()=>resolve([name,null]);im.src=path})}
 Promise.all([
- loadImage("painting","./assets/cracked-garden.webp"),loadImage("backdrop","./assets/backdrop.svg"),loadImage("mimo","./assets/mimo.svg"),
+loadImage("backdrop","./assets/backdrop.svg"),loadImage("mimo","./assets/mimo.svg"),
  loadImage("watcher","./assets/watcher.svg"),loadImage("keeper","./assets/keeper.svg"),
  loadImage("thorn","./assets/thornlet.svg"),loadImage("seed","./assets/seed.svg")
 ]).then(entries=>{images=Object.fromEntries(entries);assetsReady=true;render()});

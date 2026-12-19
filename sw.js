@@ -1,5 +1,5 @@
-const CACHE="oddora-release-1.0.1";
-const CORE=["./","./index.html","./style.css","./manifest.json","./src/main.js","./src/audio.js","./src/save.js","./assets/backdrop.svg","./assets/cracked-garden.webp","./assets/mimo.svg","./assets/watcher.svg","./assets/keeper.svg","./assets/thornlet.svg","./assets/seed.svg","./assets/icon.svg"];
+const CACHE="oddora-release-1.0.2";
+const CORE=["./","./index.html","./style.css","./manifest.json","./src/main.js","./src/audio.js","./src/save.js","./assets/backdrop.svg","./assets/mimo.svg","./assets/watcher.svg","./assets/keeper.svg","./assets/thornlet.svg","./assets/seed.svg","./assets/icon.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
