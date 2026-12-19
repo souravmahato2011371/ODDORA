@@ -320,8 +320,10 @@ function render(){
  ctx.save();ctx.translate(-camera*.16,0);drawRidge("#65516d",365,0);drawRidge("#756073",420,140);drawBackdropRuins();ctx.restore();
  ctx.save();ctx.translate(-camera*.38,0);drawFarPlants();ctx.restore();
  ctx.save();ctx.translate(-camera,0);drawFloatingDust();world.platforms.forEach(drawPlatform);drawHazards();world.springs.forEach(drawSpring);world.checkpoints.forEach(drawCheckpoint);
- const seedFrame=Math.floor(performance.now()/190)%4;
- if(!drawAtlasFrame("bounceSeedAtlas",seedFrame,4,4,world.seed.x-32,world.seed.y-34,64,68))drawImage("seed",world.seed.x-28,world.seed.y-30,56,60);
+ if(!player.doubleJump){
+  const seedFrame=Math.floor(performance.now()/190)%4;
+  if(!drawAtlasFrame("bounceSeedAtlas",seedFrame,4,4,world.seed.x-32,world.seed.y-34,64,68))drawImage("seed",world.seed.x-28,world.seed.y-30,56,60);
+ }
  world.shards.forEach(s=>{if(!s.taken)drawShard(s)});world.enemies.forEach(drawEnemy);drawBoss();drawPortal();drawPlayer();drawParticles();
  ctx.restore();drawWorldVignette();ctx.restore();
 }
@@ -399,7 +401,7 @@ function drawEnemy(e){
  if(!drawAtlasFrame("watcherAtlas",frame,4,4,e.x-17,e.y-25+bob,76,76,e.dir<0))drawImage("watcher",e.x-14,e.y-19+bob,70,70,e.dir<0);
 }
 function drawBoss(){
- if(!boss.alive){if(boss.state==="down")drawImage("seed",boss.x-35,boss.y-10,70,70);return}
+ if(!boss.alive){if(boss.state==="down"){const defeatFrame=20+Math.min(3,Math.floor(performance.now()/260)%4);if(!drawAtlasFrame("keeperAtlas",defeatFrame,4,6,boss.x-112,boss.y-112,224,230))drawImage("seed",boss.x-35,boss.y-10,70,70)}return}
  if(boss.state==="tell"){ctx.save();ctx.globalAlpha=.18+.12*Math.sin(performance.now()*.025);ctx.fillStyle="#ff8977";ctx.beginPath();ctx.ellipse(boss.targetX,438,100,12,0,0,Math.PI*2);ctx.fill();ctx.restore()}
  let row=0;
  if(boss.state==="sleep"||boss.state==="idle")row=0;
