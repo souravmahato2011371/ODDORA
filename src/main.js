@@ -8,7 +8,7 @@ const ui={hud:$("#game-hud"),touch:$("#touch-controls"),boss:$("#boss-hud"),boss
 const audio=new AudioSystem(),save=new SaveSystem(),STEP=1/60;
 let vw=960,vh=540,scale=1,dpr=1,camera=0,last=0,accumulator=0,elapsed=0,toastTimer=0,shake=0;
 let state="menu",images={},assetsReady=false,settingsReturn="menu",isTouch=("ontouchstart"in window)||navigator.maxTouchPoints>0;
-let particles=[],projectiles=[],runShards=0,runStart=0,finished=false;
+let particles=[],projectiles=[],fxBursts=[],runShards=0,runStart=0,finished=false;
 const input={left:false,right:false,stick:0,stickId:null};
 const world={
  width:4380,
@@ -37,8 +37,11 @@ function random(a,b){return a+Math.random()*(b-a)}
 function loadImage(name,path){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve([name,im]);im.onerror=()=>resolve([name,null]);im.src=path})}
 Promise.all([
 loadImage("backdrop","./assets/backdrop.svg"),loadImage("painting","./assets/cracked-garden.webp"),loadImage("mimo","./assets/mimo.svg"),loadImage("atlas","./assets/mimo-atlas.png"),
- loadImage("watcher","./assets/watcher.svg"),loadImage("keeper","./assets/keeper.svg"),
- loadImage("thorn","./assets/thornlet.svg"),loadImage("seed","./assets/seed.svg")
+ loadImage("watcher","./assets/watcher.svg"),loadImage("watcherAtlas","./assets/watcher-atlas.png"),
+ loadImage("keeper","./assets/keeper.svg"),loadImage("keeperAtlas","./assets/thegardenkeeper-atlas.png"),
+ loadImage("thorn","./assets/thornlet.svg"),loadImage("thornAtlas","./assets/thornlet-atlas.png"),
+ loadImage("mimicAtlas","./assets/mimic-atlas.png"),loadImage("seed","./assets/seed.svg"),
+ loadImage("bounceSeedAtlas","./assets/bounceseed-atlas.png"),loadImage("realityFx","./assets/reality-mixing-atlas.png")
 ]).then(entries=>{images=Object.fromEntries(entries);assetsReady=true;render()});
 
 function resize(){
@@ -69,7 +72,7 @@ function resetRun(fromSave=false){
  world.shards.forEach((s,i)=>s.taken=!!save.data.collected.includes(i));
  world.enemies.forEach(e=>{e.alive=true;e.hp=e.type==="mimic"?4:e.type==="watcher"?3:1;e.x=e.type==="watcher"?850:e.type==="thornlet"?1650:2890;e.phase=0});
  boss.hp=boss.maxHp;boss.alive=!save.data.bossDefeated;boss.state="sleep";boss.timer=0;boss.phase=0;
- projectiles=[];particles=[];runShards=0;runStart=performance.now();elapsed=0;finished=false;camera=0;updateHud();
+ projectiles=[];particles=[];fxBursts=[];runShards=0;runStart=performance.now();elapsed=0;finished=false;camera=0;updateHud();
 }
 function startGame(continueRun=false){
  audio.unlock();audio.startMusic();
@@ -96,6 +99,14 @@ function respawn(){
  player.hp=player.maxHp;player.x=player.checkpoint;player.y=groundAt(player.checkpoint);player.vx=0;player.vy=0;player.inv=1.5;player.ground=false;
  toast("BACK AT THE MARKER");audio.play("respawn");updateHud();
 }
+function playFx(x,y,row=4,duration=.72){fxBursts.push({x,y,row,age:0,duration})}
+function drawAtlasFrame(name,frame,cols,rows,x,y,w,h,flip=false){
+ const im=images[name];if(!im||!im.naturalWidth||!im.naturalHeight)return false;
+ const cw=im.naturalWidth/cols,ch=im.naturalHeight/rows;
+ const total=cols*rows,index=((Math.floor(frame)%total)+total)%total;
+ const sx=(index%cols)*cw,sy=Math.floor(index/cols)*ch;
+ ctx.save();if(flip){ctx.translate(x+w,y);ctx.scale(-1,1);ctx.drawImage(im,sx,sy,cw,ch,0,0,w,h)}else ctx.drawImage(im,sx,sy,cw,ch,x,y,w,h);ctx.restore();return true;
+}
 function emit(x,y,color,count=9,power=170){
  const max=save.settings.reducedParticles?55:150;
  for(let i=0;i<count&&particles.length<max;i++){const a=Math.random()*Math.PI*2,s=random(power*.2,power);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-random(15,55),life:random(.3,.8),max:.8,size:random(2,5),color})}
@@ -113,7 +124,7 @@ function jump(){
 function dash(){
  if(state!=="playing"||player.dashCd>0)return;
  player.dashTime=.17;player.dashCd=1.05;player.vx=player.face*780;player.inv=Math.max(player.inv,.2);
- emit(player.x+player.w/2,player.y+player.h/2,"#b6d8a1",8,80);audio.play("dash");
+ emit(player.x+player.w/2,player.y+player.h/2,"#b6d8a1",8,80);playFx(player.x+player.w/2,player.y+player.h/2,4,.34);audio.play("dash");
 }
 function ability(){
  if(state!=="playing")return;
@@ -122,7 +133,7 @@ function ability(){
  const wasGrounded=player.ground;
  player.abilityCd=1.2;player.vy=-760;player.ground=false;
  player.airJumps=wasGrounded?0:1;
- emit(player.x+player.w/2,player.y+player.h/2,"#b9f18b",18,190);
+ emit(player.x+player.w/2,player.y+player.h/2,"#b9f18b",18,190);playFx(player.x+player.w/2,player.y+player.h/2,4,.8);
  audio.play("power");toast("BOUNCE BURST");
 }
 function attack(){
@@ -134,7 +145,7 @@ function attack(){
  for(const e of world.enemies){
   if(!e.alive)continue;const ex=e.x+(e.type==="thornlet"?14:22),ey=e.y+26;
   if(Math.abs(hitX-ex)<range*.66&&Math.abs(hitY-ey)<78){
-   e.hp--;emit(ex,ey,e.type==="mimic"?"#e6a2bd":"#b7a3db",10,130);
+   e.hp--;e.hitFlash=.2;emit(ex,ey,e.type==="mimic"?"#e6a2bd":"#b7a3db",10,130);playFx(ex,ey,4,.42);
    if(e.hp<=0){e.alive=false;save.data.defeated++;toast("ODDITY SCATTERED");audio.play("enemyDown")}
   }
  }
@@ -255,7 +266,7 @@ function update(dt){
  for(const h of world.hazards)if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y-23&&player.y+player.h<h.y+36)hurt();
  for(const s of world.springs)if(player.ground&&player.x+player.w>s.x-25&&player.x<s.x+25&&Math.abs(player.y+player.h-s.y)<5&&player.doubleJump){player.vy=-840;player.ground=false;emit(s.x,s.y,"#c9ec83",16,190);audio.play("spring")}
  if(!player.doubleJump&&Math.hypot(player.x+player.w/2-world.seed.x,player.y+player.h/2-world.seed.y)<58){
-  player.doubleJump=true;save.data.bounce=true;save.write();ui.objective.textContent="The Garden Keeper is waiting";toast("BOUNCE FOUND · MIMO CAN JUMP AGAIN");emit(world.seed.x,world.seed.y,"#c9ec83",28,230);audio.play("power")
+  player.doubleJump=true;save.data.bounce=true;save.write();ui.objective.textContent="The Garden Keeper is waiting";toast("BOUNCE FOUND · MIMO CAN JUMP AGAIN");emit(world.seed.x,world.seed.y,"#c9ec83",28,230);playFx(world.seed.x,world.seed.y,4,1.0);audio.play("power")
  }
  world.shards.forEach((s,i)=>{
   if(s.taken)return;const radius=save.data.upgrades.magnet?105:45;
@@ -268,7 +279,7 @@ function update(dt){
   toast("THREAD ANCHORED · CHECKPOINT FOUND");emit(cp.x,cp.y-65,"#e8bf81",15,130);audio.play("checkpoint")
  }
  for(const e of world.enemies){
-  if(!e.alive)continue;e.phase+=dt*4;
+  if(!e.alive)continue;e.phase+=dt*4;e.hitFlash=Math.max(0,(e.hitFlash||0)-dt);
   if(e.type==="watcher"){e.x+=e.dir*90*dt;if(e.x<e.min||e.x>e.max)e.dir*=-1}
   else if(e.type==="mimic"){if(Math.abs(player.x-e.x)<240){e.x+=Math.sign(player.x-e.x)*110*dt;e.dir=Math.sign(player.x-e.x)||e.dir}else{e.x+=e.dir*35*dt;if(e.x<e.min||e.x>e.max)e.dir*=-1}}
   if(Math.abs(player.x-e.x)<38&&Math.abs(player.y-e.y)<58)hurt();
@@ -276,6 +287,7 @@ function update(dt){
  updateBoss(dt);
  for(let i=projectiles.length-1;i>=0;i--){const q=projectiles[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;if(Math.hypot(q.x-(player.x+player.w/2),q.y-(player.y+player.h/2))<24){hurt();projectiles.splice(i,1);continue}if(q.life<=0)projectiles.splice(i,1)}
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=330*dt;p.vx*=Math.pow(.2,dt);if(p.life<=0)particles.splice(i,1)}
+ for(let i=fxBursts.length-1;i>=0;i--){fxBursts[i].age+=dt;if(fxBursts[i].age>=fxBursts[i].duration)fxBursts.splice(i,1)}
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)ui.toast.classList.remove("show")}
  shake=Math.max(0,shake-dt*25);camera+=(clamp(player.x-vw*.38,0,world.width-vw)-camera)*Math.min(1,dt*7);
  ui.progress.style.width=(100*player.x/world.width)+"%";
@@ -308,7 +320,8 @@ function render(){
  ctx.save();ctx.translate(-camera*.16,0);drawRidge("#65516d",365,0);drawRidge("#756073",420,140);drawBackdropRuins();ctx.restore();
  ctx.save();ctx.translate(-camera*.38,0);drawFarPlants();ctx.restore();
  ctx.save();ctx.translate(-camera,0);drawFloatingDust();world.platforms.forEach(drawPlatform);drawHazards();world.springs.forEach(drawSpring);world.checkpoints.forEach(drawCheckpoint);
- drawImage("seed",world.seed.x-28,world.seed.y-30,56,60);
+ const seedFrame=Math.floor(performance.now()/190)%4;
+ if(!drawAtlasFrame("bounceSeedAtlas",seedFrame,4,4,world.seed.x-32,world.seed.y-34,64,68))drawImage("seed",world.seed.x-28,world.seed.y-30,56,60);
  world.shards.forEach(s=>{if(!s.taken)drawShard(s)});world.enemies.forEach(drawEnemy);drawBoss();drawPortal();drawPlayer();drawParticles();
  ctx.restore();drawWorldVignette();ctx.restore();
 }
@@ -362,14 +375,41 @@ function drawShard(s){
  ctx.save();ctx.translate(s.x,s.y+Math.sin(performance.now()*.003+s.x)*5);ctx.rotate(Math.sin(performance.now()*.002+s.x)*.2);ctx.globalAlpha=.17;ctx.fillStyle="#c9ec83";ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle="#d9ee9a";ctx.strokeStyle="#364052";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(12,-2);ctx.lineTo(3,16);ctx.lineTo(-12,5);ctx.lineTo(-9,-7);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle="#fff4c8";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-5,-5);ctx.lineTo(1,-10);ctx.stroke();ctx.restore();
 }
 function drawEnemy(e){
- if(e.type==="thornlet"){drawImage("thorn",e.x-14,e.y-17,58,55);return}
- const bob=Math.sin(e.phase)*4;drawImage("watcher",e.x-14,e.y-19+bob,70,70,e.dir<0);
- if(e.type==="mimic"){ctx.fillStyle="#f2c7a0";ctx.font="9px monospace";ctx.fillText("?",e.x+15,e.y-24+bob)}
+ const near=Math.abs(player.x-e.x),bob=Math.sin(e.phase)*3,flash=(e.hitFlash||0)>0;
+ if(e.type==="thornlet"){
+  let frame= Math.floor(performance.now()/180)%4;
+  if(flash)frame=12+Math.floor(performance.now()/65)%4;
+  else if(near<105)frame=8+Math.floor(performance.now()/105)%4;
+  else if(near<190)frame=4+Math.floor(performance.now()/180)%4;
+  if(!drawAtlasFrame("thornAtlas",frame,4,4,e.x-17,e.y-27,64,64))drawImage("thorn",e.x-14,e.y-17,58,55);
+  return;
+ }
+ if(e.type==="mimic"){
+  let frame=Math.floor(performance.now()/210)%4;
+  if(flash)frame=12+Math.floor(performance.now()/75)%4;
+  else if(near<92)frame=8+Math.floor(performance.now()/110)%4;
+  else if(near<220)frame=4+Math.floor(performance.now()/190)%4;
+  if(!drawAtlasFrame("mimicAtlas",frame,4,5,e.x-19,e.y-27+bob,76,76))drawImage("watcher",e.x-14,e.y-19+bob,70,70,e.dir<0);
+  return;
+ }
+ let frame=Math.floor(performance.now()/220)%4;
+ if(flash)frame=12+Math.floor(performance.now()/75)%4;
+ else if(near<115)frame=8+Math.floor(performance.now()/130)%4;
+ else if(Math.abs(e.vx||0)>1)frame=4+Math.floor(performance.now()/180)%4;
+ if(!drawAtlasFrame("watcherAtlas",frame,4,4,e.x-17,e.y-25+bob,76,76,e.dir<0))drawImage("watcher",e.x-14,e.y-19+bob,70,70,e.dir<0);
 }
 function drawBoss(){
  if(!boss.alive){if(boss.state==="down")drawImage("seed",boss.x-35,boss.y-10,70,70);return}
  if(boss.state==="tell"){ctx.save();ctx.globalAlpha=.18+.12*Math.sin(performance.now()*.025);ctx.fillStyle="#ff8977";ctx.beginPath();ctx.ellipse(boss.targetX,438,100,12,0,0,Math.PI*2);ctx.fill();ctx.restore()}
- ctx.save();if(boss.hitFlash>0)ctx.globalAlpha=.55+.4*Math.sin(performance.now()*.04);drawImage("keeper",boss.x-105,boss.y-110,210,220);
+ let row=0;
+ if(boss.state==="sleep"||boss.state==="idle")row=0;
+ else if(boss.state==="tell")row=2;
+ else if(boss.state==="slam")row=3;
+ else if(boss.state==="recover")row=4;
+ else if(boss.state==="down")row=5;
+ const frame=row*4+Math.floor(performance.now()/170)%4;
+ ctx.save();if(boss.hitFlash>0)ctx.globalAlpha=.55+.4*Math.sin(performance.now()*.04);
+ if(!drawAtlasFrame("keeperAtlas",frame,4,6,boss.x-112,boss.y-112,224,230))drawImage("keeper",boss.x-105,boss.y-110,210,220);
  if(boss.state==="slam"){ctx.strokeStyle="#ffd2a0";ctx.lineWidth=5;ctx.beginPath();ctx.arc(boss.x,boss.y+75,90,0,Math.PI*2);ctx.stroke()}ctx.restore();
 }
 function drawPortal(){
@@ -401,7 +441,9 @@ function drawPlayer(){
 }
 function drawParticles(){
  for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}
- for(const q of projectiles){ctx.fillStyle="#f6a27b";ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffe2b3";ctx.lineWidth=2;ctx.stroke()}ctx.globalAlpha=1;
+ for(const q of projectiles){ctx.fillStyle="#f6a27b";ctx.beginPath();ctx.arc(q.x,q.y,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffe2b3";ctx.lineWidth=2;ctx.stroke()}
+ for(const fx of fxBursts){const t=clamp(fx.age/fx.duration,0,.999),frame=fx.row*4+Math.floor(t*4);ctx.globalAlpha=1-t;drawAtlasFrame("realityFx",frame,4,6,fx.x-72,fx.y-72,144,144)}
+ ctx.globalAlpha=1;
 }
 function drawWorldVignette(){
  const g=ctx.createRadialGradient(vw/2,vh/2,vh*.12,vw/2,vh/2,vh*.82);g.addColorStop(0,"#1c203000");g.addColorStop(1,"#1e1a3855");ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh);
