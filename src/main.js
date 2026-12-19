@@ -28,7 +28,7 @@ const world={
   {type:"mimic",x:2890,y:382,min:2815,max:3110,hp:4,alive:true,dir:-1,phase:0}
  ]
 };
-const player={x:100,y:389,w:42,h:66,vx:0,vy:0,face:1,ground:false,hp:5,maxHp:5,inv:0,attackCd:0,attackAnim:0,dashCd:0,dashTime:0,doubleJump:false,airJumps:0,checkpoint:100,step:0};
+const player={x:100,y:389,w:42,h:66,vx:0,vy:0,face:1,ground:false,hp:5,maxHp:5,inv:0,attackCd:0,attackAnim:0,dashCd:0,dashTime:0,abilityCd:0,doubleJump:false,airJumps:0,checkpoint:100,step:0};
 const boss={x:3895,y:300,hp:14,maxHp:14,alive:true,state:"sleep",timer:0,targetX:3895,hitFlash:0,phase:0};
 const dust=Array.from({length:120},(_,i)=>({x:(i*197)%4500,y:40+(i*113)%340,r:1+(i%3),p:i*1.4,s:.15+(i%5)*.035}));
 
@@ -64,7 +64,7 @@ function resetRun(fromSave=false){
  player.maxHp=5+(save.data.upgrades.heart?1:0);player.hp=player.maxHp;
  player.x=fromSave?Math.max(100,save.data.checkpoint):100;player.y=groundAt(player.x);
  player.vx=0;player.vy=0;player.face=1;player.checkpoint=player.x;player.inv=0;
- player.attackCd=0;player.attackAnim=0;player.dashCd=0;player.dashTime=0;
+ player.attackCd=0;player.attackAnim=0;player.dashCd=0;player.dashTime=0;player.abilityCd=0;
  player.doubleJump=!!save.data.bounce;player.airJumps=0;player.ground=false;player.step=0;
  world.shards.forEach((s,i)=>s.taken=!!save.data.collected.includes(i));
  world.enemies.forEach(e=>{e.alive=true;e.hp=e.type==="mimic"?4:e.type==="watcher"?3:1;e.x=e.type==="watcher"?850:e.type==="thornlet"?1650:2890;e.phase=0});
@@ -115,6 +115,16 @@ function dash(){
  player.dashTime=.17;player.dashCd=1.05;player.vx=player.face*780;player.inv=Math.max(player.inv,.2);
  emit(player.x+player.w/2,player.y+player.h/2,"#b6d8a1",8,80);audio.play("dash");
 }
+function ability(){
+ if(state!=="playing")return;
+ if(!player.doubleJump){dash();return}
+ if(player.abilityCd>0)return;
+ const wasGrounded=player.ground;
+ player.abilityCd=1.2;player.vy=-760;player.ground=false;
+ player.airJumps=wasGrounded?0:1;
+ emit(player.x+player.w/2,player.y+player.h/2,"#b9f18b",18,190);
+ audio.play("power");toast("BOUNCE BURST");
+}
 function attack(){
  if(state!=="playing"||player.attackCd>0)return;
  player.attackCd=.36;player.attackAnim=.2;audio.play("attack");
@@ -135,19 +145,41 @@ function attack(){
  updateHud();
 }
 function setupTouch(){
- const pad=$("#move-pad"),knob=$("#move-knob");
- pad.addEventListener("pointerdown",e=>{if(state!=="playing")return;input.stickId=e.pointerId;pad.setPointerCapture(e.pointerId);moveStick(e)});
- pad.addEventListener("pointermove",e=>{if(input.stickId===e.pointerId)moveStick(e)});
- const release=e=>{if(input.stickId===e.pointerId){input.stickId=null;input.stick=0;knob.style.transform="translate(0,0)"}};
- pad.addEventListener("pointerup",release);pad.addEventListener("pointercancel",release);
- function moveStick(e){const r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2);input.stick=clamp(dx/(r.width*.31),-1,1);knob.style.transform="translate("+clamp(dx,-27,27)+"px,0)"}
- $$("[data-control]").forEach(button=>button.addEventListener("pointerdown",e=>{e.preventDefault();if(button.dataset.control==="jump")jump();if(button.dataset.control==="attack")attack();if(button.dataset.control==="dash")dash()}));
+ const directionZone=$("#direction-zone"),abilityZone=$("#ability-zone"),attackZone=$("#attack-zone");
+ const heldDirections=new Map();
+ function directionAt(e){
+  const r=directionZone.getBoundingClientRect();
+  const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  if(Math.hypot(dx,dy)<28)return "center";
+  return Math.abs(dx)>Math.abs(dy)?(dx<0?"left":"right"):(dy<0?"up":"down");
+ }
+ function syncHeldDirections(){
+  const held=[...heldDirections.values()];
+  input.left=held.includes("left");input.right=held.includes("right");
+  input.down=held.includes("down");input.stick=0;
+ }
+ directionZone.addEventListener("pointerdown",e=>{
+  if(state!=="playing")return;
+  e.preventDefault();directionZone.setPointerCapture(e.pointerId);
+  const direction=directionAt(e);heldDirections.set(e.pointerId,direction);
+  syncHeldDirections();if(direction==="up")jump();
+ });
+ directionZone.addEventListener("pointermove",e=>{
+  if(!heldDirections.has(e.pointerId)||state!=="playing")return;
+  const previous=heldDirections.get(e.pointerId),next=directionAt(e);
+  if(previous!==next){heldDirections.set(e.pointerId,next);syncHeldDirections();if(next==="up")jump()}
+ });
+ const releaseDirection=e=>{
+  if(!heldDirections.has(e.pointerId))return;
+  heldDirections.delete(e.pointerId);syncHeldDirections();
+ };
+ directionZone.addEventListener("pointerup",releaseDirection);
+ directionZone.addEventListener("pointercancel",releaseDirection);
+ directionZone.addEventListener("lostpointercapture",releaseDirection);
+ abilityZone.addEventListener("pointerdown",e=>{e.preventDefault();if(state==="playing")ability()});
+ attackZone.addEventListener("pointerdown",e=>{e.preventDefault();if(state==="playing")attack()});
 }
 setupTouch();
-let canvasGesture=null;
-canvas.addEventListener("pointerdown",e=>{if(state==="playing")canvasGesture={id:e.pointerId,x:e.clientX,y:e.clientY}});
-canvas.addEventListener("pointerup",e=>{if(!canvasGesture||canvasGesture.id!==e.pointerId)return;const dx=e.clientX-canvasGesture.x,dy=e.clientY-canvasGesture.y;if(dy<-35)jump();else if(Math.abs(dx)>75)dash();canvasGesture=null});
-canvas.addEventListener("pointercancel",()=>canvasGesture=null);
 
 addEventListener("keydown",e=>{
  const k=e.key.toLowerCase();if(["arrowleft","arrowright","arrowup"," ","a","d","w"].includes(k))e.preventDefault();
@@ -211,12 +243,12 @@ function finishLevel(){
 function update(dt){
  if(state!=="playing")return;elapsed=(performance.now()-runStart)/1000;
  player.inv=Math.max(0,player.inv-dt);player.attackCd=Math.max(0,player.attackCd-dt);
- player.attackAnim=Math.max(0,player.attackAnim-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.dashTime=Math.max(0,player.dashTime-dt);
+ player.attackAnim=Math.max(0,player.attackAnim-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.dashTime=Math.max(0,player.dashTime-dt);player.abilityCd=Math.max(0,player.abilityCd-dt);
  const move=(input.right?1:0)-(input.left?1:0)||input.stick;
  if(player.dashTime>0)player.vx=player.face*780;
  else{if(move){player.vx+=move*1900*dt;player.face=move>0?1:-1}else player.vx*=Math.pow(.00015,dt);player.vx=clamp(player.vx,-340,340)}
  const oldBottom=player.y+player.h;player.x=clamp(player.x+player.vx*dt,0,world.width-player.w);
- player.vy=Math.min(1100,player.vy+1680*dt);player.y+=player.vy*dt;player.ground=false;
+ player.vy=Math.min(input.down?1550:1100,player.vy+(input.down?2650:1680)*dt);player.y+=player.vy*dt;player.ground=false;
  for(const p of world.platforms)if(player.vy>=0&&player.x+player.w-7>p.x&&player.x+7<p.x+p.w&&oldBottom<=p.y+9&&player.y+player.h>=p.y){player.y=p.y-player.h;player.vy=0;player.ground=true;player.airJumps=0}
  if(player.ground)player.step+=Math.abs(player.vx)*dt*.045;
  if(player.y>780){player.hp=Math.max(0,player.hp-1);if(player.hp===0)respawn();else{player.x=player.checkpoint;player.y=groundAt(player.checkpoint);player.vx=0;player.vy=0;player.inv=1.1;toast("BACK AT THE MARKER");audio.play("respawn")}updateHud()}
