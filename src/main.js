@@ -36,7 +36,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function random(a,b){return a+Math.random()*(b-a)}
 function loadImage(name,path){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve([name,im]);im.onerror=()=>resolve([name,null]);im.src=path})}
 Promise.all([
- loadImage("backdrop","./assets/backdrop.svg"),loadImage("mimo","./assets/mimo.svg"),
+ loadImage("painting","./assets/cracked-garden.webp"),loadImage("backdrop","./assets/backdrop.svg"),loadImage("mimo","./assets/mimo.svg"),
  loadImage("watcher","./assets/watcher.svg"),loadImage("keeper","./assets/keeper.svg"),
  loadImage("thorn","./assets/thornlet.svg"),loadImage("seed","./assets/seed.svg")
 ]).then(entries=>{images=Object.fromEntries(entries);assetsReady=true;render()});
@@ -285,7 +285,7 @@ function drawSky(){
  ctx.save();ctx.translate(vw*.77,112);
  for(let i=0;i<4;i++){ctx.strokeStyle="rgba(255,229,177,"+(.1-i*.016)+")";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,42+i*18,0,Math.PI*2);ctx.stroke()}
  const sun=ctx.createRadialGradient(-9,-10,2,0,0,39);sun.addColorStop(0,"#fff3ca");sun.addColorStop(1,"#edb087");ctx.fillStyle=sun;ctx.beginPath();ctx.arc(0,0,34,0,Math.PI*2);ctx.fill();ctx.restore();
- if(images.backdrop){const tile=1600,off=(camera*.12)%tile;for(let x=-off;x<vw+tile;x+=tile)ctx.drawImage(images.backdrop,x,0,tile,vh)}
+ if(images.painting){const tile=960,off=(camera*.12)%tile;for(let x=-off;x<vw+tile;x+=tile){const flip=Math.floor((x+off)/tile)%2!==0;ctx.save();if(flip){ctx.translate(x+tile,0);ctx.scale(-1,1);ctx.drawImage(images.painting,0,0,tile,vh)}else ctx.drawImage(images.painting,x,0,tile,vh);ctx.restore()}}else if(images.backdrop){const tile=1600,off=(camera*.12)%tile;for(let x=-off;x<vw+tile;x+=tile)ctx.drawImage(images.backdrop,x,0,tile,vh)}
 }
 function drawRidge(color,base,offset){
  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-50,vh);

@@ -17,6 +17,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/souravmahato2011371/ODDORA/main/src/main.js -o /tmp/main.js
           curl -fsSL https://raw.githubusercontent.com/souravmahato2011371/ODDORA/main/src/audio.js -o /tmp/audio.js
           curl -fsSL https://raw.githubusercontent.com/souravmahato2011371/ODDORA/main/src/save.js -o /tmp/save.js
+          curl -fsSL https://raw.githubusercontent.com/souravmahato2011371/ODDORA/main/assets/cracked-garden.webp -o /tmp/cracked-garden.webp
       - name: Check JavaScript syntax
         run: |
           node --check /tmp/main.js
@@ -31,4 +32,5 @@ jobs:
           for name in ["backdrop.svg","mimo.svg","watcher.svg","keeper.svg","thornlet.svg","seed.svg","icon.svg"]:
               ET.fromstring(urllib.request.urlopen(root + "assets/" + name).read())
               print("valid:", name)
+          assert len(open("/tmp/cracked-garden.webp","rb").read()) > 10000
           PY

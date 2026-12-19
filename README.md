@@ -15,7 +15,7 @@ Open the GitHub Pages build at https://souravmahato2011371.github.io/ODDORA/ or 
 
 ## Release candidate features
 - Full-screen, installable PWA shell with offline asset cache.
-- Original hand-authored SVG art for MIMO, Watcher, Garden Keeper, Thornlet, BOUNCE seed, environment and app icon.
+- Original hand-authored SVG art for MIMO, Watcher, Garden Keeper, Thornlet, BOUNCE seed and app icon, plus a painterly Cracked Garden panorama.
 - Layered parallax scene, illustrated platforms, animated plants, particles and camera follow.
 - Fixed-step side-scrolling platform physics.
 - Touch movement pad and action buttons plus desktop keyboard input.
