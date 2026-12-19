@@ -18,8 +18,11 @@
 <div class="hud-right"><div class="shard-counter"><span class="shard-gem">◆</span><b id="shard-count">0</b><small>SHARDS</small></div><div class="ability-chip" id="ability-chip"><span>✦</span><b>BOUNCE</b><small>LOCKED</small></div><button class="hud-pause" data-action="pause" aria-label="Pause game">Ⅱ</button></div><div class="level-progress"><span id="level-progress-fill"></span></div></section>
 <div id="boss-hud" class="boss-hud hidden"><div class="boss-name"><span>✿</span> THE GARDEN KEEPER <small>AN OLD ROOT WITH A LONG MEMORY</small></div><div class="boss-track"><span id="boss-health-fill"></span></div></div>
 
-<div id="touch-controls" class="touch-controls hidden"><div class="move-pad" id="move-pad"><div class="move-knob" id="move-knob"></div><span class="pad-arrow left">‹</span><span class="pad-arrow right">›</span></div>
-<div class="action-pad"><button class="touch-button dash-button" data-control="dash" aria-label="Dash"><span>»</span><small>DASH</small></button><button class="touch-button attack-button" data-control="attack" aria-label="Attack"><span>✦</span><small>STRIKE</small></button><button class="touch-button jump-button" data-control="jump" aria-label="Jump"><span>↑</span><small>JUMP</small></button></div></div>
+<div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+<div id="direction-zone" class="direction-zone"></div>
+<div id="ability-zone" class="ability-zone"></div>
+<div id="attack-zone" class="attack-zone"></div>
+</div>
 
 <div id="pause-screen" class="screen modal-screen"><div class="modal-card"><div class="modal-kicker">TAKE A BREATH</div><h2>PAUSED</h2><p>The garden can wait a moment.</p><button class="primary-button" data-action="resume">BACK TO IT <span>↗</span></button><button class="secondary-button" data-action="restart">RESTART FROM MARKER</button><div class="modal-links"><button data-action="settings">SETTINGS</button><button data-action="home">THE NEST</button></div></div></div>
 <div id="settings-screen" class="screen modal-screen"><div class="modal-card settings-card"><div class="modal-kicker">MAKE YOURSELF AT HOME</div><h2>SETTINGS</h2>
