@@ -45,7 +45,7 @@ function emit(x,y,color,count=9,power=170){
   for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,s=rnd(power*.25,power);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-rnd(10,55),life:rnd(.28,.8),max:.8,size:rnd(2,5),color})}
 }
 function jump(){
-  if(player.ground){player.vy=-620;player.ground=false;player.air=0;emit(player.x+player.w/2,player.y+player.h,"#e8bd83",5,70)}
+  if(player.ground){player.vy=-620;player.ground=false;player.air=1;emit(player.x+player.w/2,player.y+player.h,"#e8bd83",5,70)}
   else if(bounceUnlocked&&player.air===1){player.vy=-570;player.air=2;emit(player.x+player.w/2,player.y+player.h,"#c5f36b",12,190)}
 }
 function hurt(){
@@ -112,7 +112,7 @@ function update(dt){
   p.vy=Math.min(1050,p.vy+1580*dt);p.y+=p.vy*dt;p.ground=false;
   for(const b of world.platforms){
     if(p.vy>=0&&p.x+p.w-5>b.x&&p.x+5<b.x+b.w&&oldBottom<=b.y+8&&p.y+p.h>=b.y){
-      p.y=b.y-p.h;p.vy=0;p.ground=true;p.air=1;
+      p.y=b.y-p.h;p.vy=0;p.ground=true;p.air=0;
       const spring=world.springs.find(s=>Math.abs((p.x+p.w/2)-s.x)<31&&Math.abs(s.y-b.y)<3);
       if(spring&&bounceUnlocked){p.vy=-820;p.ground=false;p.air=1;emit(spring.x,spring.y,"#c5f36b",17,220)}
     }
