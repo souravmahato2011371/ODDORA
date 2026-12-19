@@ -1,3 +1,29 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#21172d"><meta name="description" content="ODDORA — MIMO's first expedition into the Cracked Garden."><link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css"><title>ODDORA — The Cracked Garden</title></head>
-<body><main id="game-shell"><header><div class="brand">ODDORA <span>CHAPTER 01</span></div><div id="status">THE CRACKED GARDEN</div></header><canvas id="game" aria-label="ODDORA game canvas"></canvas><section id="overlay" class="overlay"><div class="panel"><p class="eyebrow">A WORLD OUT OF PLACE</p><h1>THE<br>CRACKED GARDEN</h1><p>MIMO has woken somewhere impossible. Find the strange seed. Discover what it can do.</p><button id="start">BEGIN EXPEDITION</button><small>Swipe to move · Swipe up to jump · Tap to attack</small></div></section><footer><span id="hint">Find the glowing seed.</span><span id="progress">BOUNCE: LOCKED</span></footer></main><script type="module" src="./src/main.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#21172d">
+  <meta name="description" content="ODDORA — MIMO's first expedition into the Cracked Garden.">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+  <title>ODDORA</title>
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game" aria-label="ODDORA game"></canvas>
+    <div id="overlay" class="overlay">
+      <div class="intro">
+        <div class="wordmark">ODDORA</div>
+        <div class="chapter">CHAPTER 01 · THE CRACKED GARDEN</div>
+        <button id="start" type="button">TOUCH TO BEGIN</button>
+      </div>
+    </div>
+    <div class="hud" aria-live="polite">
+      <span id="hint">Find the glowing seed.</span>
+      <span id="progress">BOUNCE · LOCKED</span>
+    </div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
