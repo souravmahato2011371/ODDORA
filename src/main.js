@@ -156,18 +156,18 @@ function setupTouch(){
  function syncHeldDirections(){
   const held=[...heldDirections.values()];
   input.left=held.includes("left");input.right=held.includes("right");
-  input.down=held.includes("down");input.stick=0;
+  input.down=false;input.stick=0;
  }
  directionZone.addEventListener("pointerdown",e=>{
   if(state!=="playing")return;
   e.preventDefault();directionZone.setPointerCapture(e.pointerId);
   const direction=directionAt(e);heldDirections.set(e.pointerId,direction);
-  syncHeldDirections();if(direction==="up")jump();
+  syncHeldDirections();if(direction==="up")jump();if(direction==="down")dash();
  });
  directionZone.addEventListener("pointermove",e=>{
   if(!heldDirections.has(e.pointerId)||state!=="playing")return;
   const previous=heldDirections.get(e.pointerId),next=directionAt(e);
-  if(previous!==next){heldDirections.set(e.pointerId,next);syncHeldDirections();if(next==="up")jump()}
+  if(previous!==next){heldDirections.set(e.pointerId,next);syncHeldDirections();if(next==="up")jump();if(next==="down")dash()}
  });
  const releaseDirection=e=>{
   if(!heldDirections.has(e.pointerId))return;
@@ -248,7 +248,7 @@ function update(dt){
  if(player.dashTime>0)player.vx=player.face*780;
  else{if(move){player.vx+=move*1900*dt;player.face=move>0?1:-1}else player.vx*=Math.pow(.00015,dt);player.vx=clamp(player.vx,-340,340)}
  const oldBottom=player.y+player.h;player.x=clamp(player.x+player.vx*dt,0,world.width-player.w);
- player.vy=Math.min(input.down?1550:1100,player.vy+(input.down?2650:1680)*dt);player.y+=player.vy*dt;player.ground=false;
+ player.vy=Math.min(1100,player.vy+1680*dt);player.y+=player.vy*dt;player.ground=false;
  for(const p of world.platforms)if(player.vy>=0&&player.x+player.w-7>p.x&&player.x+7<p.x+p.w&&oldBottom<=p.y+9&&player.y+player.h>=p.y){if(!player.ground&&player.vy>80)player.landAnim=.14;player.y=p.y-player.h;player.vy=0;player.ground=true;player.airJumps=0}
  if(player.ground)player.step+=Math.abs(player.vx)*dt*.045;
  if(player.y>780){player.hp=Math.max(0,player.hp-1);if(player.hp===0)respawn();else{player.x=player.checkpoint;player.y=groundAt(player.checkpoint);player.vx=0;player.vy=0;player.inv=1.1;toast("BACK AT THE MARKER");audio.play("respawn")}updateHud()}
