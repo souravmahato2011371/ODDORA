@@ -219,7 +219,7 @@ function update(dt){
  player.vy=Math.min(1100,player.vy+1680*dt);player.y+=player.vy*dt;player.ground=false;
  for(const p of world.platforms)if(player.vy>=0&&player.x+player.w-7>p.x&&player.x+7<p.x+p.w&&oldBottom<=p.y+9&&player.y+player.h>=p.y){player.y=p.y-player.h;player.vy=0;player.ground=true;player.airJumps=0}
  if(player.ground)player.step+=Math.abs(player.vx)*dt*.045;
- if(player.y>780)hurt();
+ if(player.y>780){player.hp=Math.max(0,player.hp-1);if(player.hp===0)respawn();else{player.x=player.checkpoint;player.y=groundAt(player.checkpoint);player.vx=0;player.vy=0;player.inv=1.1;toast("BACK AT THE MARKER");audio.play("respawn")}updateHud()}
  for(const h of world.hazards)if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y-23&&player.y+player.h<h.y+36)hurt();
  for(const s of world.springs)if(player.ground&&player.x+player.w>s.x-25&&player.x<s.x+25&&Math.abs(player.y+player.h-s.y)<5&&player.doubleJump){player.vy=-840;player.ground=false;emit(s.x,s.y,"#c9ec83",16,190);audio.play("spring")}
  if(!player.doubleJump&&Math.hypot(player.x+player.w/2-world.seed.x,player.y+player.h/2-world.seed.y)<58){
