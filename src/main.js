@@ -46,7 +46,7 @@ function resize(){
  vw=w/scale;vh=h/scale;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
  ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);camera=clamp(camera,0,Math.max(0,world.width-vw));
 }
-addEventListener("resize",resize);new ResizeObserver(resize).observe(canvas);resize();
+addEventListener("resize",resize);if(typeof ResizeObserver!=="undefined"){try{new ResizeObserver(resize).observe(canvas)}catch{}}resize();
 function showScreen(id){screens.forEach(s=>s.classList.toggle("active",s.id===id))}
 function toast(message){
  ui.toast.textContent=message;ui.toast.classList.add("show");toastTimer=2.15;
