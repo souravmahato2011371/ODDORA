@@ -28,7 +28,7 @@ const world={
   {type:"mimic",x:2890,y:382,min:2815,max:3110,hp:4,alive:true,dir:-1,phase:0}
  ]
 };
-const player={x:100,y:389,w:42,h:66,vx:0,vy:0,face:1,ground:false,hp:5,maxHp:5,inv:0,attackCd:0,attackAnim:0,dashCd:0,dashTime:0,abilityCd:0,doubleJump:false,airJumps:0,checkpoint:100,step:0};
+const player={x:100,y:389,w:42,h:66,vx:0,vy:0,face:1,ground:false,hp:5,maxHp:5,inv:0,attackCd:0,attackAnim:0,dashCd:0,dashTime:0,abilityCd:0,doubleJump:false,airJumps:0,checkpoint:100,step:0,landAnim:0};
 const boss={x:3895,y:300,hp:14,maxHp:14,alive:true,state:"sleep",timer:0,targetX:3895,hitFlash:0,phase:0};
 const dust=Array.from({length:120},(_,i)=>({x:(i*197)%4500,y:40+(i*113)%340,r:1+(i%3),p:i*1.4,s:.15+(i%5)*.035}));
 
@@ -36,7 +36,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function random(a,b){return a+Math.random()*(b-a)}
 function loadImage(name,path){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve([name,im]);im.onerror=()=>resolve([name,null]);im.src=path})}
 Promise.all([
-loadImage("backdrop","./assets/backdrop.svg"),loadImage("painting","./assets/cracked-garden.webp"),loadImage("mimo","./assets/mimo.svg"),
+loadImage("backdrop","./assets/backdrop.svg"),loadImage("painting","./assets/cracked-garden.webp"),loadImage("mimo","./assets/mimo.svg"),loadImage("atlas","./assets/mimo-atlas.png"),
  loadImage("watcher","./assets/watcher.svg"),loadImage("keeper","./assets/keeper.svg"),
  loadImage("thorn","./assets/thornlet.svg"),loadImage("seed","./assets/seed.svg")
 ]).then(entries=>{images=Object.fromEntries(entries);assetsReady=true;render()});
@@ -243,13 +243,13 @@ function finishLevel(){
 function update(dt){
  if(state!=="playing")return;elapsed=(performance.now()-runStart)/1000;
  player.inv=Math.max(0,player.inv-dt);player.attackCd=Math.max(0,player.attackCd-dt);
- player.attackAnim=Math.max(0,player.attackAnim-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.dashTime=Math.max(0,player.dashTime-dt);player.abilityCd=Math.max(0,player.abilityCd-dt);
+ player.attackAnim=Math.max(0,player.attackAnim-dt);player.landAnim=Math.max(0,player.landAnim-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.dashTime=Math.max(0,player.dashTime-dt);player.abilityCd=Math.max(0,player.abilityCd-dt);
  const move=(input.right?1:0)-(input.left?1:0)||input.stick;
  if(player.dashTime>0)player.vx=player.face*780;
  else{if(move){player.vx+=move*1900*dt;player.face=move>0?1:-1}else player.vx*=Math.pow(.00015,dt);player.vx=clamp(player.vx,-340,340)}
  const oldBottom=player.y+player.h;player.x=clamp(player.x+player.vx*dt,0,world.width-player.w);
  player.vy=Math.min(input.down?1550:1100,player.vy+(input.down?2650:1680)*dt);player.y+=player.vy*dt;player.ground=false;
- for(const p of world.platforms)if(player.vy>=0&&player.x+player.w-7>p.x&&player.x+7<p.x+p.w&&oldBottom<=p.y+9&&player.y+player.h>=p.y){player.y=p.y-player.h;player.vy=0;player.ground=true;player.airJumps=0}
+ for(const p of world.platforms)if(player.vy>=0&&player.x+player.w-7>p.x&&player.x+7<p.x+p.w&&oldBottom<=p.y+9&&player.y+player.h>=p.y){if(!player.ground&&player.vy>80)player.landAnim=.14;player.y=p.y-player.h;player.vy=0;player.ground=true;player.airJumps=0}
  if(player.ground)player.step+=Math.abs(player.vx)*dt*.045;
  if(player.y>780){player.hp=Math.max(0,player.hp-1);if(player.hp===0)respawn();else{player.x=player.checkpoint;player.y=groundAt(player.checkpoint);player.vx=0;player.vy=0;player.inv=1.1;toast("BACK AT THE MARKER");audio.play("respawn")}updateHud()}
  for(const h of world.hazards)if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y-23&&player.y+player.h<h.y+36)hurt();
@@ -378,11 +378,26 @@ function drawPortal(){
  const g=ctx.createRadialGradient(0,0,3,0,0,34);g.addColorStop(0,"#fff2c6");g.addColorStop(.4,"#c9ec83");g.addColorStop(1,"#789c82");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,20,38,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#3b344a";ctx.font="9px monospace";ctx.textAlign="center";ctx.fillText("THE WAY ON",0,58);ctx.restore();
 }
 function drawPlayer(){
- const moving=Math.abs(player.vx)>35,scaleY=player.ground&&moving?1+Math.sin(player.step)*.035:player.ground?1:.94;
- ctx.save();ctx.translate(player.x+player.w/2,player.y+player.h/2);if(player.inv>0&&Math.floor(performance.now()/75)%2)ctx.globalAlpha=.35;ctx.scale(player.face,1);ctx.rotate(moving?Math.sin(player.step)*.045:0);ctx.scale(1/scaleY,scaleY);
- if(images.mimo)ctx.drawImage(images.mimo,-34,-42,70,88);else{ctx.fillStyle="#c9ec83";ctx.beginPath();ctx.ellipse(0,0,22,28,0,0,Math.PI*2);ctx.fill()}
+ const moving=Math.abs(player.vx)>35,now=performance.now();let frame=0;
+ if(state==="complete")frame=30+(Math.floor(now/170)%4);
+ else if(player.attackAnim>0)frame=22+Math.min(5,Math.floor((.2-player.attackAnim)/.2*6));
+ else if(player.inv>.72)frame=28;
+ else if(player.inv>0)frame=29;
+ else if(!player.ground)frame=player.vy< -100?14+(player.vy< -420?0:1):18+(player.vy>650?1:0);
+ else if(player.landAnim>0)frame=player.landAnim>.07?20:21;
+ else if(moving)frame=6+(Math.floor(player.step*1.05)%8);
+ else frame=Math.floor(now/210)%6;
+ const cellW=216,cellH=128,sx=(frame%4)*cellW,sy=Math.floor(frame/4)*cellH;
+ const scaleY=player.ground&&moving?1+Math.sin(player.step)*.025:1;
+ ctx.save();ctx.translate(player.x+player.w/2,player.y+player.h/2);
+ if(player.inv>0&&Math.floor(now/75)%2)ctx.globalAlpha=.42;
+ ctx.scale(player.face,1);ctx.rotate(moving&&player.ground?Math.sin(player.step)*.025:0);ctx.scale(1/scaleY,scaleY);
+ if(images.atlas)ctx.drawImage(images.atlas,sx,sy,cellW,cellH,-52,-44,104,88);
+ else if(images.mimo)ctx.drawImage(images.mimo,-34,-42,70,88);
+ else{ctx.fillStyle="#c9ec83";ctx.beginPath();ctx.ellipse(0,0,22,28,0,0,Math.PI*2);ctx.fill()}
  if(player.attackAnim>0){ctx.strokeStyle="#fff0b7";ctx.lineWidth=5;ctx.beginPath();ctx.arc(25,0,44,-1.1,.7);ctx.stroke()}
- if(player.dashTime>0){ctx.strokeStyle="#d4ecb5aa";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-36,-4);ctx.lineTo(-66,1);ctx.moveTo(-27,12);ctx.lineTo(-50,18);ctx.stroke()}ctx.restore();
+ if(player.dashTime>0){ctx.strokeStyle="#d4ecb5aa";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-36,-4);ctx.lineTo(-66,1);ctx.moveTo(-27,12);ctx.lineTo(-50,18);ctx.stroke()}
+ ctx.restore();
 }
 function drawParticles(){
  for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}
