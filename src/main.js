@@ -536,40 +536,6 @@ function update(dt){
  if(player.x>world.portal.x-25&&!boss.alive)finishLevel();
 }
 
-$$("[data-action]").forEach(button=>button.addEventListener("click",()=>handleAction(button.dataset.action)));
-function handleAction(action){
- if(action==="new-game")startGame(false);
- if(action==="continue")startGame(true);
- if(action==="pause")pauseGame();
- if(action==="resume")resumeGame();
- if(action==="restart"){resetRun(true);resumeGame();toast("BACK TO THE LAST MARKER")}
- if(action==="home"){saveProgress();showScreen("menu-screen");state="menu";ui.hud.classList.add("hidden");ui.boss.classList.add("hidden");ui.touch.classList.add("hidden");audio.pauseMusic();refreshMenu();requestAnimationFrame(idleFrame)}
- if(action==="complete-home"){showScreen("menu-screen");state="menu";ui.hud.classList.add("hidden");ui.boss.classList.add("hidden");refreshMenu();requestAnimationFrame(idleFrame)}
- if(action==="settings"){settingsReturn=state;showScreen("settings-screen");state="settings";syncSettings()}
- if(action==="settings-back"){
-  if(settingsReturn==="playing"){showScreen(null);state="playing";ui.hud.classList.remove("hidden");ui.touch.classList.toggle("hidden",!isTouch);audio.startMusic();last=performance.now();requestAnimationFrame(frame)}
-  else if(settingsReturn==="paused"){state="paused";showScreen("pause-screen")}
-  else{state="menu";showScreen("menu-screen");requestAnimationFrame(idleFrame)}
- }
- if(action==="collection"){refreshNest();showScreen("collection-screen");state="collection"}
- if(action==="nest-back"){showScreen("menu-screen");state="menu";refreshMenu();requestAnimationFrame(idleFrame)}
- if(action==="controls"){showScreen("controls-screen");state="controls"}
- if(action==="controls-back"){showScreen("menu-screen");state="menu";requestAnimationFrame(idleFrame)}
- if(action==="fullscreen")toggleFullscreen();
-}
-function toggleFullscreen(){
- if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen({navigationUI:"hide"}).catch(()=>{});
- else if(document.exitFullscreen)document.exitFullscreen().catch(()=>{});
-}
-$$("[data-upgrade]").forEach(b=>b.addEventListener("click",()=>{
- const key=b.dataset.upgrade,cost={heart:5,blade:4,magnet:3}[key];
- if(!save.data.upgrades[key]&&save.data.shards>=cost){save.data.shards-=cost;save.data.upgrades[key]=true;save.write();refreshNest();audio.play("upgrade")}
-}));
-$("#sfx-toggle").addEventListener("change",e=>{save.settings.sfx=e.target.checked;save.writeSettings()});
-$("#music-toggle").addEventListener("change",e=>{save.settings.music=e.target.checked;save.writeSettings();if(e.target.checked)audio.startMusic();else audio.pauseMusic()});
-$("#shake-toggle").addEventListener("change",e=>{save.settings.shake=e.target.checked;save.writeSettings()});
-$("#particles-toggle").addEventListener("change",e=>{save.settings.reducedParticles=e.target.checked;save.writeSettings()});
-
 refreshMenu();syncSettings();updateHud();requestAnimationFrame(idleFrame);
 if("serviceWorker"in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 addEventListener("blur",()=>{if(state==="playing")pauseGame()});
