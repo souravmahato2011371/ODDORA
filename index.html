@@ -1,29 +1,43 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#21172d">
-  <meta name="description" content="ODDORA — MIMO's first expedition into the Cracked Garden.">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css">
-  <title>ODDORA</title>
-</head>
-<body>
-  <main id="game-shell">
-    <canvas id="game" aria-label="ODDORA game"></canvas>
-    <div id="overlay" class="overlay">
-      <div class="intro">
-        <div class="wordmark">ODDORA</div>
-        <div class="chapter">CHAPTER 01 · THE CRACKED GARDEN</div>
-        <button id="start" type="button">TOUCH TO BEGIN</button>
-      </div>
-    </div>
-    <div class="hud" aria-live="polite">
-      <span id="hint">Find the glowing seed.</span>
-      <span id="progress">BOUNCE · LOCKED</span>
-    </div>
-  </main>
-  <script type="module" src="./src/main.js"></script>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#24243c"><meta name="description" content="ODDORA: Enter the Unfolding. Explore strange lands, master impossible powers and find the Heart.">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./assets/icon.svg"><link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./style.css">
+<title>ODDORA — Enter the Unfolding</title></head><body>
+<main id="game-shell"><canvas id="game" aria-label="ODDORA side-scrolling adventure"></canvas>
+<div id="menu-screen" class="screen active">
+<div class="menu-top"><span class="studio-mark">AN ODDORA ORIGINAL</span><button class="icon-button" data-action="fullscreen" aria-label="Toggle full screen">⛶</button></div>
+<div class="menu-copy"><div class="logo-lockup"><span class="logo-kicker">THE WORLD IS NOT FINISHED</span><h1>ODD<span>O</span>RA</h1><div class="logo-underline"></div></div>
+<p class="menu-subtitle">A little creature. A broken world.<br>One very strange way home.</p>
+<div class="menu-actions"><button class="primary-button" data-action="new-game">BEGIN JOURNEY <span>↗</span></button><button class="secondary-button" data-action="continue" id="continue-button">CONTINUE</button></div>
+<div class="menu-links"><button data-action="collection">THE NEST <span>✳</span></button><button data-action="controls">FIELD NOTES</button><button data-action="settings">SETTINGS</button></div></div>
+<div class="menu-footer"><span>CHAPTER 01 · THE CRACKED GARDEN</span><span>MADE OF MANY SMALL IMPOSSIBILITIES</span></div></div>
+
+<section id="game-hud" class="game-hud hidden" aria-live="polite"><div class="hud-left"><div class="health-wrap"><div id="health-icons" class="health-icons"></div><span id="health-label">MIMO</span></div><div class="hud-divider"></div><div class="objective-wrap"><small>YOUR THREAD</small><strong id="objective">Find the strange seed</strong></div></div>
+<div class="hud-right"><div class="shard-counter"><span class="shard-gem">◆</span><b id="shard-count">0</b><small>SHARDS</small></div><div class="ability-chip" id="ability-chip"><span>✦</span><b>BOUNCE</b><small>LOCKED</small></div><button class="hud-pause" data-action="pause" aria-label="Pause game">Ⅱ</button></div><div class="level-progress"><span id="level-progress-fill"></span></div></section>
+<div id="boss-hud" class="boss-hud hidden"><div class="boss-name"><span>✿</span> THE GARDEN KEEPER <small>AN OLD ROOT WITH A LONG MEMORY</small></div><div class="boss-track"><span id="boss-health-fill"></span></div></div>
+
+<div id="touch-controls" class="touch-controls hidden"><div class="move-pad" id="move-pad"><div class="move-knob" id="move-knob"></div><span class="pad-arrow left">‹</span><span class="pad-arrow right">›</span></div>
+<div class="action-pad"><button class="touch-button dash-button" data-control="dash" aria-label="Dash"><span>»</span><small>DASH</small></button><button class="touch-button attack-button" data-control="attack" aria-label="Attack"><span>✦</span><small>STRIKE</small></button><button class="touch-button jump-button" data-control="jump" aria-label="Jump"><span>↑</span><small>JUMP</small></button></div></div>
+
+<div id="pause-screen" class="screen modal-screen"><div class="modal-card"><div class="modal-kicker">TAKE A BREATH</div><h2>PAUSED</h2><p>The garden can wait a moment.</p><button class="primary-button" data-action="resume">BACK TO IT <span>↗</span></button><button class="secondary-button" data-action="restart">RESTART FROM MARKER</button><div class="modal-links"><button data-action="settings">SETTINGS</button><button data-action="home">THE NEST</button></div></div></div>
+<div id="settings-screen" class="screen modal-screen"><div class="modal-card settings-card"><div class="modal-kicker">MAKE YOURSELF AT HOME</div><h2>SETTINGS</h2>
+<label class="setting-row"><span><b>Sound effects</b><small>Little noises for little moments</small></span><input id="sfx-toggle" type="checkbox" checked></label>
+<label class="setting-row"><span><b>Ambient music</b><small>A quiet tune from the Oddlands</small></span><input id="music-toggle" type="checkbox" checked></label>
+<label class="setting-row"><span><b>Screen shake</b><small>Soften impact effects</small></span><input id="shake-toggle" type="checkbox" checked></label>
+<label class="setting-row"><span><b>Reduced particles</b><small>For a calmer, lighter display</small></span><input id="particles-toggle" type="checkbox"></label>
+<button class="primary-button" data-action="settings-back">DONE</button></div></div>
+<div id="collection-screen" class="screen modal-screen"><div class="modal-card nest-card"><div class="modal-kicker">A PLACE TO KEEP THE IMPOSSIBLE</div><h2>THE NEST</h2><p class="nest-intro">Every little thing you bring back makes this place a little less empty.</p>
+<div class="nest-stats"><div><b id="nest-shards">0</b><small>ODD SHARDS</small></div><div><b id="nest-best">0</b><small>BEST RUN</small></div><div><b id="nest-relics">0/3</b><small>RELICS</small></div></div>
+<div class="upgrade-list"><div class="upgrade-row"><div class="upgrade-icon">♥</div><div><b>Soft Landing</b><small>One extra heart. A little more room to make mistakes.</small></div><button data-upgrade="heart" class="upgrade-buy">5 ◆</button></div>
+<div class="upgrade-row"><div class="upgrade-icon">✧</div><div><b>Long Reach</b><small>Extend MIMO's strike range.</small></div><button data-upgrade="blade" class="upgrade-buy">4 ◆</button></div>
+<div class="upgrade-row"><div class="upgrade-icon">◉</div><div><b>Shy Magnet</b><small>Draw nearby Odd Shards closer.</small></div><button data-upgrade="magnet" class="upgrade-buy">3 ◆</button></div></div>
+<button class="primary-button" data-action="nest-back">BACK</button></div></div>
+<div id="controls-screen" class="screen modal-screen"><div class="modal-card"><div class="modal-kicker">A FEW THINGS MIMO KNOWS</div><h2>FIELD NOTES</h2>
+<div class="control-notes"><p><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd><span>Wander left and right</span></p><p><kbd>SPACE</kbd> / <kbd>W</kbd><span>Jump. Tap again after finding BOUNCE.</span></p><p><kbd>J</kbd> / <kbd>Z</kbd><span>Strike nearby oddities.</span></p><p><kbd>SHIFT</kbd> / <kbd>K</kbd><span>Dash through danger.</span></p><p><kbd>ESC</kbd><span>Pause the expedition.</span></p></div>
+<p class="touch-note">On a phone: hold the left pad to move. The buttons on the right jump, strike and dash. You can also swipe up to jump.</p><button class="primary-button" data-action="controls-back">GOT IT</button></div></div>
+<div id="complete-screen" class="screen modal-screen"><div class="modal-card complete-card"><div class="modal-kicker">THE FIRST THREAD IS FOUND</div><div class="complete-emblem">✿</div><h2>THE GARDEN<br>REMEMBERS</h2><p>MIMO found a way through. Somewhere beyond the broken sky, something answered.</p>
+<div class="complete-stats"><div><b id="complete-shards">0</b><small>SHARDS FOUND</small></div><div><b id="complete-time">0:00</b><small>TIME IN THE GARDEN</small></div></div><button class="primary-button" data-action="complete-home">RETURN TO THE NEST <span>↗</span></button></div></div>
+<div id="toast" class="toast" role="status"></div><div id="orientation-note" class="orientation-note">TURN YOUR WORLD SIDEWAYS <span>↻</span></div>
+</main><script type="module" src="./src/main.js"></script></body></html>

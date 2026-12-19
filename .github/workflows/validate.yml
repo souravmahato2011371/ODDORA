@@ -6,14 +6,29 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
-  javascript:
+  validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Check game JavaScript syntax
-        run: node --check src/main.js
+          node-version: 22
+      - name: Fetch source without Git checkout
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/souravmahato2011371/ODDORA/main/src/main.js -o /tmp/main.js
+          curl -fsSL https://raw.githubusercontent.com/souravmahato2011371/ODDORA/main/src/audio.js -o /tmp/audio.js
+          curl -fsSL https://raw.githubusercontent.com/souravmahato2011371/ODDORA/main/src/save.js -o /tmp/save.js
+      - name: Check JavaScript syntax
+        run: |
+          node --check /tmp/main.js
+          node --check /tmp/audio.js
+          node --check /tmp/save.js
+      - name: Validate SVG and manifest source
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, xml.etree.ElementTree as ET
+          root = "https://raw.githubusercontent.com/souravmahato2011371/ODDORA/main/"
+          json.load(urllib.request.urlopen(root + "manifest.json"))
+          for name in ["backdrop.svg","mimo.svg","watcher.svg","keeper.svg","thornlet.svg","seed.svg","icon.svg"]:
+              ET.fromstring(urllib.request.urlopen(root + "assets/" + name).read())
+              print("valid:", name)
+          PY

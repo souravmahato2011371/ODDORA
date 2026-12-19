@@ -1,1 +1,24 @@
-{"name":"ODDORA — The Cracked Garden","short_name":"ODDORA","start_url":"./","display":"standalone","background_color":"#21172d","theme_color":"#21172d","orientation":"landscape","description":"MIMO's first expedition into the Cracked Garden."}
+{
+  "name": "ODDORA — Enter the Unfolding",
+  "short_name": "ODDORA",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#24243c",
+  "theme_color": "#24243c",
+  "orientation": "landscape",
+  "description": "A hand-illustrated 2D action-platformer about MIMO and the broken Oddlands.",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
