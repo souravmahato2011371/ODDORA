@@ -12,4 +12,5 @@ button{margin-top:34px;padding:16px 23px;border:3px solid #21172d;border-radius:
 button:active{transform:translate(3px,3px) rotate(2deg);box-shadow:1px 2px 0 #c5f36b}
 .hud{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:12px;padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:#fff4d8;font:900 10px system-ui,sans-serif;letter-spacing:.1em;text-shadow:1px 2px 2px #21172d;pointer-events:none}
 #progress{color:#c5f36b}
-@media (display-mode:standalone){.hud{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(max-height:420px){.wordmark{font-size:clamp(54px,14vh,90px)}.chapter{margin-top:18px}button{margin-top:20px;padding:12px 18px}.hud{font-size:9px;padding-top:7px}}
+@media(display-mode:standalone){.hud{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
